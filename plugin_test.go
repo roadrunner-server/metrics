@@ -3,14 +3,17 @@ package metrics
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	rrerrors "github.com/roadrunner-server/errors"
+	"github.com/roadrunner-server/tcplisten"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -145,7 +148,7 @@ func TestPluginInit(t *testing.T) {
 		cfg:     &Config{Collect: map[string]Collector{"configured": {Type: Counter}}},
 	}, discardLogger{}))
 
-	assert.Equal(t, "127.0.0.1:2112", p.cfg.Address)
+	assert.Equal(t, tcplisten.NewAddresses("127.0.0.1:2112"), p.cfg.Address)
 	assert.Equal(t, PluginName, p.Name())
 	assert.Equal(t, uint(1), p.Weight())
 	assert.Len(t, p.Collects(), 1)
@@ -169,7 +172,7 @@ func TestPluginRegisterRejectsDuplicate(t *testing.T) {
 
 func TestPluginServe(t *testing.T) {
 	p := newTestPlugin()
-	p.cfg = &Config{Address: "127.0.0.1:0"}
+	p.cfg = &Config{Address: tcplisten.NewAddresses("127.0.0.1:0")}
 	p.statProviders = []StatProvider{&gaugeProvider{name: "provided"}}
 	p.collectors.Store("configured", &collector{col: prometheus.NewCounter(prometheus.CounterOpts{Name: "configured"})})
 	p.collectors.Store("skipped", &collector{col: prometheus.NewCounter(prometheus.CounterOpts{Name: "skipped"}), registered: true})
@@ -241,7 +244,7 @@ func TestPluginServeBuiltinPrefixAndLabels(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			p := newTestPlugin()
 			p.cfg = &tt.cfg
-			p.cfg.Address = "127.0.0.1:0"
+			p.cfg.Address = tcplisten.NewAddresses("127.0.0.1:0")
 			p.statProviders = []StatProvider{tt.provider}
 			p.collectors.Store("configured", &collector{col: prometheus.NewCounter(prometheus.CounterOpts{Name: "configured"})})
 
@@ -269,7 +272,7 @@ func TestPluginServeBuiltinPrefixAndLabels(t *testing.T) {
 
 func TestPluginServeStatProviderConflict(t *testing.T) {
 	p := newTestPlugin()
-	p.cfg = &Config{Address: "127.0.0.1:0"}
+	p.cfg = &Config{Address: tcplisten.NewAddresses("127.0.0.1:0")}
 	require.NoError(t, p.Register(prometheus.NewGauge(prometheus.GaugeOpts{Name: "provided"})))
 	p.statProviders = []StatProvider{&gaugeProvider{name: "provided"}}
 
@@ -283,7 +286,7 @@ func TestPluginServeStatProviderConflict(t *testing.T) {
 
 func TestPluginServeConfiguredCollectorConflict(t *testing.T) {
 	p := newTestPlugin()
-	p.cfg = &Config{Address: "127.0.0.1:0"}
+	p.cfg = &Config{Address: tcplisten.NewAddresses("127.0.0.1:0")}
 	require.NoError(t, p.Register(prometheus.NewCounter(prometheus.CounterOpts{Name: "configured"})))
 	p.collectors.Store("configured", &collector{col: prometheus.NewCounter(prometheus.CounterOpts{Name: "configured"})})
 
@@ -301,7 +304,7 @@ func TestPluginServeAddressInUse(t *testing.T) {
 	defer func() { _ = ln.Close() }()
 
 	p := newTestPlugin()
-	p.cfg = &Config{Address: ln.Addr().String()}
+	p.cfg = &Config{Address: tcplisten.NewAddresses(ln.Addr().String())}
 
 	require.Error(t, <-p.Serve())
 	require.NoError(t, p.Stop(t.Context()))
@@ -357,4 +360,77 @@ func TestPluginStopReportsShutdownFailure(t *testing.T) {
 
 	require.ErrorContains(t, p.Stop(ctx), "error shutting down the metrics server")
 	<-served
+}
+
+func TestPluginServeMultipleAddresses(t *testing.T) {
+	p := newTestPlugin()
+	p.cfg = &Config{Address: tcplisten.NewAddresses("127.0.0.1:0", "127.0.0.1:0")}
+	require.NoError(t, p.Register(prometheus.NewGauge(prometheus.GaugeOpts{Name: "multi_metric"})))
+
+	errCh := p.Serve()
+	t.Cleanup(func() { require.NoError(t, p.Stop(t.Context())) })
+	require.Len(t, p.listeners, 2)
+
+	client := &http.Client{Timeout: 2 * time.Second}
+	for _, ln := range p.listeners {
+		require.Eventually(t, func() bool {
+			req, reqErr := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+ln.Addr().String()+"/metrics", nil)
+			if reqErr != nil {
+				return false
+			}
+			resp, doErr := client.Do(req)
+			if doErr != nil {
+				return false
+			}
+			body, readErr := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			return readErr == nil && resp.StatusCode == http.StatusOK && strings.Contains(string(body), "multi_metric")
+		}, 2*time.Second, 20*time.Millisecond)
+	}
+
+	require.NoError(t, p.Stop(t.Context()))
+	assert.Empty(t, errCh)
+}
+
+type errCloseListener struct {
+	net.Listener
+	err error
+}
+
+func (l errCloseListener) Close() error { return l.err }
+
+func TestInitInvalidDuplicateAddress(t *testing.T) {
+	p := &Plugin{}
+	err := p.Init(&staticConfigurer{
+		section: PluginName,
+		cfg:     &Config{Address: tcplisten.NewAddresses("127.0.0.1:2112", "127.0.0.1:2112")},
+	}, discardLogger{})
+	require.Error(t, err)
+}
+
+func TestPluginServeListenerErrorClosesServer(t *testing.T) {
+	p := newTestPlugin()
+	p.cfg = &Config{Address: tcplisten.NewAddresses("127.0.0.1:0", "127.0.0.1:0")}
+
+	errCh := p.Serve()
+	t.Cleanup(func() { _ = p.Stop(t.Context()) })
+
+	require.Len(t, p.listeners, 2)
+	require.NoError(t, p.listeners[0].Close())
+
+	select {
+	case serveErr := <-errCh:
+		require.Error(t, serveErr)
+	case <-time.After(5 * time.Second):
+		t.Fatal("expected listener error from Serve")
+	}
+
+	require.NoError(t, p.Stop(t.Context()))
+}
+
+func TestPluginStopReturnsListenerCloseError(t *testing.T) {
+	p := newTestPlugin()
+	p.listeners = []net.Listener{errCloseListener{err: errors.New("close boom")}}
+
+	require.ErrorContains(t, p.Stop(t.Context()), "close boom")
 }

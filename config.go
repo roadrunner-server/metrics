@@ -4,12 +4,13 @@ import (
 	"fmt"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/roadrunner-server/tcplisten"
 )
 
 // Config configures metrics service.
 type Config struct {
 	// Address to listen
-	Address string `mapstructure:"address"`
+	Address tcplisten.Addresses `mapstructure:"address"`
 	// Prefix is prepended to the names of the metrics provided by other plugins.
 	Prefix string `mapstructure:"prefix"`
 	// Labels are added as constant labels to the metrics provided by other plugins.
@@ -91,7 +92,12 @@ func (c *Config) builtinRegisterer(reg prometheus.Registerer) prometheus.Registe
 }
 
 func (c *Config) InitDefaults() {
-	if c.Address == "" {
-		c.Address = "127.0.0.1:2112"
+	if c.Address.IsEmpty() {
+		c.Address = tcplisten.NewAddresses("127.0.0.1:2112")
 	}
+}
+
+// Valid validates the metrics configuration.
+func (c *Config) Valid() error {
+	return tcplisten.ValidateAddresses(c.Address.Slice())
 }
