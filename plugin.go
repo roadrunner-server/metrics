@@ -129,6 +129,7 @@ func (p *Plugin) Serve() chan error {
 	}
 
 	// range over the collectors registered via configuration
+	var regErr error
 	p.collectors.Range(func(_, value any) bool {
 		// key - name
 		// value - prometheus.Collector
@@ -140,12 +141,16 @@ func (p *Plugin) Serve() chan error {
 		}
 
 		if err := p.registry.Register(c.col); err != nil {
-			errCh <- err
+			regErr = err
 			return false
 		}
 
 		return true
 	})
+	if regErr != nil {
+		errCh <- regErr
+		return errCh
+	}
 
 	listeners, err := tcplisten.CreateListeners(p.cfg.Address.Slice())
 	if err != nil {
@@ -155,7 +160,6 @@ func (p *Plugin) Serve() chan error {
 	p.listeners = listeners
 
 	p.http = &http.Server{
-		Addr:              p.cfg.Address.First(),
 		Handler:           promhttp.HandlerFor(p.registry, promhttp.HandlerOpts{}),
 		IdleTimeout:       time.Hour,
 		ReadTimeout:       time.Minute * 2,

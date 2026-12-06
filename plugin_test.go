@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -383,10 +384,53 @@ func TestPluginServeMultipleAddresses(t *testing.T) {
 			}
 			body, readErr := io.ReadAll(resp.Body)
 			_ = resp.Body.Close()
-			return readErr == nil && resp.StatusCode == http.StatusOK && assert.Contains(t, string(body), "multi_metric")
+			return readErr == nil && resp.StatusCode == http.StatusOK && strings.Contains(string(body), "multi_metric")
 		}, 2*time.Second, 20*time.Millisecond)
 	}
 
 	require.NoError(t, p.Stop(t.Context()))
 	assert.Empty(t, errCh)
+}
+
+type errCloseListener struct {
+	net.Listener
+	err error
+}
+
+func (l errCloseListener) Close() error { return l.err }
+
+func TestInitInvalidDuplicateAddress(t *testing.T) {
+	p := &Plugin{}
+	err := p.Init(&staticConfigurer{
+		section: PluginName,
+		cfg:     &Config{Address: tcplisten.NewAddresses("127.0.0.1:2112", "127.0.0.1:2112")},
+	}, discardLogger{})
+	require.Error(t, err)
+}
+
+func TestPluginServeListenerErrorClosesServer(t *testing.T) {
+	p := newTestPlugin()
+	p.cfg = &Config{Address: tcplisten.NewAddresses("127.0.0.1:0", "127.0.0.1:0")}
+
+	errCh := p.Serve()
+	t.Cleanup(func() { _ = p.Stop(t.Context()) })
+
+	require.Len(t, p.listeners, 2)
+	require.NoError(t, p.listeners[0].Close())
+
+	select {
+	case serveErr := <-errCh:
+		require.Error(t, serveErr)
+	case <-time.After(5 * time.Second):
+		t.Fatal("expected listener error from Serve")
+	}
+
+	require.NoError(t, p.Stop(t.Context()))
+}
+
+func TestPluginStopReturnsListenerCloseError(t *testing.T) {
+	p := newTestPlugin()
+	p.listeners = []net.Listener{errCloseListener{err: errors.New("close boom")}}
+
+	require.ErrorContains(t, p.Stop(t.Context()), "close boom")
 }
