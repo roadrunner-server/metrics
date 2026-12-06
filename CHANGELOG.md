@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.2.0 (2026-12-06)
+
+### 🎯 Core
+
+- ✨ **Multi-address binding**: Accept either a single listen address string or a list of addresses in `metrics.address`, serve Prometheus metrics concurrently across all listeners, and return collector registration errors before binding. See [PR #226](https://github.com/roadrunner-server/metrics/pull/226) and [roadrunner#2448](https://github.com/roadrunner-server/roadrunner/issues/2448).
+- 📦 **Dependencies**: Require `github.com/roadrunner-server/tcplisten` `v1.7.0`.
+
 ## [6.1.0](https://github.com/roadrunner-server/metrics/compare/v6.0.0...v6.1.0) (2026-10-14)
 
 
