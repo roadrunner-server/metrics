@@ -8,6 +8,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/roadrunner-server/endure/v2 v2.7.2
 	github.com/roadrunner-server/errors v1.6.0
+	github.com/roadrunner-server/tcplisten v1.7.0
 	github.com/stretchr/testify v1.12.1
 )
 

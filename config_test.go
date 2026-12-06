@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/roadrunner-server/tcplisten"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -85,9 +86,15 @@ func TestConfigNoCollectors(t *testing.T) {
 func TestConfigInitDefaults(t *testing.T) {
 	cfg := &Config{}
 	cfg.InitDefaults()
-	assert.Equal(t, "127.0.0.1:2112", cfg.Address)
+	assert.Equal(t, tcplisten.NewAddresses("127.0.0.1:2112"), cfg.Address)
+	require.NoError(t, cfg.Valid())
 
-	configured := &Config{Address: "127.0.0.1:9999"}
+	configured := &Config{Address: tcplisten.NewAddresses("127.0.0.1:9999", "[::1]:9999")}
 	configured.InitDefaults()
-	assert.Equal(t, "127.0.0.1:9999", configured.Address)
+	assert.Equal(t, tcplisten.NewAddresses("127.0.0.1:9999", "[::1]:9999"), configured.Address)
+	require.NoError(t, configured.Valid())
+
+	dup := &Config{Address: tcplisten.NewAddresses("127.0.0.1:9999", "tcp://127.0.0.1:9999")}
+	dup.InitDefaults()
+	require.ErrorContains(t, dup.Valid(), "duplicate listen address")
 }

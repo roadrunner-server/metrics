@@ -7,10 +7,29 @@
   "additionalProperties": false,
   "properties": {
     "address": {
-      "description": "Prometheus client address (path /metrics is appended automatically).",
-      "type": "string",
+      "description": "One or more Prometheus metrics listen addresses (path /metrics is appended automatically). Defaults to 127.0.0.1:2112 when omitted or empty.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
       "default": "127.0.0.1:2112",
-      "minLength": 1
+      "examples": [
+        "127.0.0.1:2112",
+        [
+          "127.0.0.1:2112",
+          "[::1]:2112"
+        ]
+      ]
     },
     "prefix": {
       "description": "Prefix prepended as-is to the names of the metrics provided by the RoadRunner plugins (for example rr_jobs_* and rr_http_*). Add a trailing underscore yourself. Metrics from the go and process collectors and application metrics are not prefixed.",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/roadrunner-server/endure/v2/dep"
 	rrerrors "github.com/roadrunner-server/errors"
+	"github.com/roadrunner-server/tcplisten"
 )
 
 const (
@@ -28,6 +30,7 @@ type Plugin struct {
 	log        *slog.Logger
 	mu         sync.Mutex // all receivers are pointers
 	http       *http.Server
+	listeners  []net.Listener
 	collectors sync.Map // name -> collector
 	registry   *prometheus.Registry
 
@@ -70,6 +73,9 @@ func (p *Plugin) Init(cfg Configurer, log Logger) error {
 	}
 
 	p.cfg.InitDefaults()
+	if err = p.cfg.Valid(); err != nil {
+		return rrerrors.E(op, err)
+	}
 
 	p.log = log.NamedLogger(PluginName)
 	p.registry = prometheus.NewRegistry()
@@ -141,8 +147,15 @@ func (p *Plugin) Serve() chan error {
 		return true
 	})
 
+	listeners, err := tcplisten.CreateListeners(p.cfg.Address.Slice())
+	if err != nil {
+		errCh <- err
+		return errCh
+	}
+	p.listeners = listeners
+
 	p.http = &http.Server{
-		Addr:              p.cfg.Address,
+		Addr:              p.cfg.Address.First(),
 		Handler:           promhttp.HandlerFor(p.registry, promhttp.HandlerOpts{}),
 		IdleTimeout:       time.Hour,
 		ReadTimeout:       time.Minute * 2,
@@ -151,10 +164,28 @@ func (p *Plugin) Serve() chan error {
 		WriteTimeout:      time.Minute * 2,
 	}
 
+	srv := p.http
 	go func() {
-		err := p.http.ListenAndServe()
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errCh <- err
+		var (
+			wg       sync.WaitGroup
+			errMu    sync.Mutex
+			firstErr error
+		)
+		for _, ln := range listeners {
+			wg.Go(func() {
+				if errS := srv.Serve(ln); errS != nil && !errors.Is(errS, http.ErrServerClosed) {
+					errMu.Lock()
+					if firstErr == nil {
+						firstErr = errS
+					}
+					errMu.Unlock()
+					_ = srv.Close()
+				}
+			})
+		}
+		wg.Wait()
+		if firstErr != nil {
+			errCh <- firstErr
 		}
 	}()
 
@@ -170,13 +201,19 @@ func (p *Plugin) Stop(ctx context.Context) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
+	var errs []error
 	if p.http != nil {
-		err := p.http.Shutdown(ctx)
-		if err != nil {
-			return rrerrors.Errorf("error shutting down the metrics server: error %v", err)
+		if err := p.http.Shutdown(ctx); err != nil {
+			errs = append(errs, rrerrors.Errorf("error shutting down the metrics server: error %v", err))
 		}
 	}
-	return nil
+	for _, ln := range p.listeners {
+		if err := ln.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			errs = append(errs, err)
+		}
+	}
+	p.listeners = nil
+	return errors.Join(errs...)
 }
 
 // Collects used to collect all plugins that implement metrics.StatProvider interface (and Named)
