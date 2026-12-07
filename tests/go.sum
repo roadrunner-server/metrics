@@ -98,8 +98,8 @@ github.com/roadrunner-server/events v1.1.0 h1:kt0thyfOsSFHd5mS4tXYTOftrhDdYTN6el
 github.com/roadrunner-server/events v1.1.0/go.mod h1:gOdMYUPB0rozjaTeppbwnTw5XOQWAiMHsvRTj7CIGzI=
 github.com/roadrunner-server/goridge/v4 v4.0.1 h1:AtUWn3Qo9HPgMz7ZXqRaimr+n/Lr82zp2yEX7bbiiGU=
 github.com/roadrunner-server/goridge/v4 v4.0.1/go.mod h1:3SZ4+hORu31t5jmFnSMeRlWsyDA1EJwLBgdJ9+dPYRs=
-github.com/roadrunner-server/http/v6 v6.1.2 h1:YR5ozdEfi9o0WNPiEKcT5lznZnuek1tS8FGweF5e4yY=
-github.com/roadrunner-server/http/v6 v6.1.2/go.mod h1:XDchBTGjh3KlJ3/ygYUzrvFHQc7hmXUC10dtwrBXCkQ=
+github.com/roadrunner-server/http/v6 v6.1.3 h1:RCeEIC9PGQJ4YxnF8j9RG6mgd7EY7wje/2vlAchOmas=
+github.com/roadrunner-server/http/v6 v6.1.3/go.mod h1:XDchBTGjh3KlJ3/ygYUzrvFHQc7hmXUC10dtwrBXCkQ=
 github.com/roadrunner-server/logger/v6 v6.0.1 h1:7X5iBGQyDigxSiu/yYRlhBdOmDXk0riWW1hRdaPFo/s=
 github.com/roadrunner-server/logger/v6 v6.0.1/go.mod h1:jios7/abDpMj3bwvT7pn/KBaFxy/0+IQth4PMzjHbBU=
 github.com/roadrunner-server/pool/v2 v2.0.1 h1:xYJZCdbNkqi6tn38vxxCcsC6Vj+zSFK6vL6fS7nGHn0=
