@@ -9,12 +9,12 @@ require (
 	github.com/roadrunner-server/config/v6 v6.0.1
 	github.com/roadrunner-server/endure/v2 v2.7.2
 	github.com/roadrunner-server/goridge/v4 v4.0.2
-	github.com/roadrunner-server/http/v6 v6.2.0
+	github.com/roadrunner-server/http/v6 v6.2.2
 	github.com/roadrunner-server/logger/v6 v6.0.1
 	github.com/roadrunner-server/metrics/v6 v6.2.0
 	github.com/roadrunner-server/prometheus/v6 v6.0.0
 	github.com/roadrunner-server/rpc/v6 v6.1.0
-	github.com/roadrunner-server/server/v6 v6.1.0
+	github.com/roadrunner-server/server/v6 v6.2.0
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -55,7 +55,7 @@ require (
 	github.com/roadrunner-server/context v1.4.0 // indirect
 	github.com/roadrunner-server/errors v1.6.0 // indirect
 	github.com/roadrunner-server/events v1.1.0 // indirect
-	github.com/roadrunner-server/pool/v2 v2.0.1 // indirect
+	github.com/roadrunner-server/pool/v2 v2.1.0 // indirect
 	github.com/roadrunner-server/tcplisten v1.7.0 // indirect
 	github.com/sagikazarmark/locafero v0.12.0 // indirect
 	github.com/shirou/gopsutil v3.21.11+incompatible // indirect
@@ -80,11 +80,11 @@ require (
 	go.uber.org/zap v1.28.0 // indirect
 	go.uber.org/zap/exp v0.3.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/genproto v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
