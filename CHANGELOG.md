@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.2.1 (2026-12-29)
+
+### 🎯 Core
+
+- 📦 **Dependencies**: Update `github.com/roadrunner-server/endure/v2` to `v2.7.3`, `github.com/prometheus/common` to `v0.75.0`, `github.com/pandatix/go-abnf` to `v0.6.0`, `golang.org/x/sys` to `v0.51.0`, and align Go toolchain settings.
+
 ## 6.2.0 (2026-12-06)
 
 ### 🎯 Core
