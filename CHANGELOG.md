@@ -1,11 +1,10 @@
 # Changelog
 
-## [6.2.1](https://github.com/roadrunner-server/metrics/compare/v6.2.0...v6.2.1) (2026-12-29)
+## 6.2.1 (2026-12-29)
 
+### 🎯 Core
 
-### Miscellaneous Chores
-
-* **release:** prepare v6.2.1 release ([25659fc](https://github.com/roadrunner-server/metrics/commit/25659fcd2cef98a4ee4e89eb95a756322f20454d))
+- 📦 **Dependencies**: Update `github.com/roadrunner-server/endure/v2` to `v2.7.3`, `github.com/prometheus/common` to `v0.75.0`, `github.com/pandatix/go-abnf` to `v0.6.0`, `golang.org/x/sys` to `v0.51.0`, and align Go toolchain settings.
 
 ## 6.2.0 (2026-12-06)
 
