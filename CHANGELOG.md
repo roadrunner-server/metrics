@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.1](https://github.com/roadrunner-server/metrics/compare/v6.2.0...v6.2.1) (2026-12-29)
+
+
+### Miscellaneous Chores
+
+* **release:** prepare v6.2.1 release ([25659fc](https://github.com/roadrunner-server/metrics/commit/25659fcd2cef98a4ee4e89eb95a756322f20454d))
+
 ## 6.2.0 (2026-12-06)
 
 ### 🎯 Core
